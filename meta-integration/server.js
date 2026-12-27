@@ -7,6 +7,7 @@ const required = ["META_APP_ID", "META_APP_SECRET", "META_ORG_ID", "META_SSO_RED
 const missing = required.filter((key) => !process.env[key]);
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "10kb" }));
 app.use(session({
   name: "mge.sid",
