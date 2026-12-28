@@ -60,12 +60,12 @@ export function createAboutView() {
         el("div", { class: "info-box" },
           icon("info", { size: 17 }),
           el("div", {},
-            el("strong", { text: "Cloud gallery sync is not available." }),
+            el("strong", { text: "Sync uses your own Meta gallery tab." }),
             el("p", { text: META_GALLERY_NOTE })
           )
         ),
         el("p", { class: "settings-text", text: "The optional backend in meta-integration/ implements Meta's official Quest account-linking flow. It exchanges the authorization code server-side and can show your linked profile alias and org-scoped ID. It does not have — and this app does not invent — endpoints for listing or downloading synced gallery media. It never asks for your Meta password." }),
-        el("p", { class: "settings-text", text: "Imported files are never sent to that backend. If Meta publishes an official gallery API in the future, the backend has a dedicated capability module ready for a provider to be plugged in." }),
+        el("p", { class: "settings-text", text: "Gallery sync is separate: a bookmarklet you run on meta.com/gallery reads the media links your signed-in browser already loaded, then this app downloads those files straight from Meta's CDN into local IndexedDB. No tokens or media touch the backend, and nothing is uploaded." }),
         el("div", { class: "link-row" },
           el("a", { class: "text-link", href: META_LINK_DOC, target: "_blank", rel: "noreferrer" }, "Meta account-linking docs", icon("external", { size: 13 })),
           el("a", { class: "text-link", href: INTEGRATION_DOC, target: "_blank", rel: "noreferrer" }, "Integration notes", icon("external", { size: 13 }))
@@ -81,10 +81,10 @@ export function createAboutView() {
         ])
       ),
       infoCard("folder", "Getting captures off the headset",
-        el("p", { class: "settings-text", text: "The app cannot pull files from a headset by itself. Export or download your captures first, then add them here:" }),
+        el("p", { class: "settings-text", text: "Use Sync from Meta gallery to pull synced Quest captures straight from your signed-in meta.com/gallery page with a bookmarklet. Files download from Meta's CDN into this browser's local library." }),
         el("ul", { class: "bullet-list" },
-          el("li", { text: "Download screenshots and recordings from the Meta Horizon mobile app or meta.com/gallery to your computer or phone." }),
-          el("li", { text: "Or transfer files from the headset storage over USB or with Meta's developer tools." })
+          el("li", { text: "Your Meta gallery page is read in your own browser session; no password is collected and no media is sent to our backend." }),
+          el("li", { text: "Or download captures from the Meta Horizon mobile app, or transfer files from the headset over USB or with Meta's developer tools." })
         ),
         el("p", { class: "settings-text", text: "Once the files are on this device, use Add media and select the whole folder's worth at once — batches of any size are supported." })
       ),

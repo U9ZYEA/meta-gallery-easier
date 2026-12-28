@@ -2,7 +2,9 @@
 
 A local-first, mobile-friendly gallery organizer for Meta Quest screenshots and recordings. Import files you already have on your device, browse them by date, headset label, media type and filename, and keep everything in your own browser.
 
-**Meta cloud sync is not available.** Meta does not document a public API for a user's synced Quest gallery, so this app never claims to fetch it. An optional account-linking backend implements Meta's documented SSO flow (profile link only), reports honestly that gallery access is unavailable, and leaves a provider seam for a future official API. See [`meta-integration/META-INTEGRATION.md`](meta-integration/META-INTEGRATION.md).
+**No official gallery API exists.** Meta does not document a public API for a user's synced Quest gallery, so the optional backend only implements Meta's documented SSO account-linking flow (profile link only) and reports `gallery.available: false`, leaving a provider seam for a future official API.
+
+For everyday use, **Sync from Meta gallery** runs entirely in your browser: a bookmarklet you click on your signed-in `meta.com/gallery` page reads the media links that page already loaded, opens this app in a new tab, and passes the list over. The app downloads the photos and videos directly from Meta's CDN into local IndexedDB. If strict tracking protection or a content blocker stops those direct downloads, the still-open Meta gallery tab fetches the files and hands them to the app window-to-window, in-browser. No Meta password is read, the backend never receives media, and nothing is uploaded. See [`meta-integration/META-INTEGRATION.md`](meta-integration/META-INTEGRATION.md).
 
 ## Live instances
 
@@ -16,6 +18,7 @@ The Render free tier sleeps after idle, so the first request or link attempt can
 - **Gallery** — photo and video grid/list views, filename search, dynamic year / month / day filters built from the media you actually have, headset filter with **All headsets**, media type filter, and newest / oldest / name sorting.
 - **Timeline** — years and months generated from the real collection; selecting a month opens the filtered gallery.
 - **Local import** — pick or drag-and-drop multiple photos and videos, stage and review a batch, assign a headset label to the batch, and import with duplicate / unsupported / failed accounting.
+- **Meta gallery sync (browser bookmarklet)** — scan your signed-in `meta.com/gallery` page from the browser, review the found photos/videos with their dates, pick what to import, and download straight from Meta's CDN into local storage. Re-scans skip already imported items via a stable source key.
 - **Metadata** — reads filename, type, size, dimensions and video duration where the browser can; parses capture dates from JPEG EXIF, PNG `eXIf` and MP4 `mvhd`; falls back to file modification date and then import time, and labels the source.
 - **Manual headset labels** — Meta Quest 1, 2, 3, 3S, Pro and Unknown headset; editable per item in the details panel. Headset data is not read from files and nothing is auto-detected.
 - **Preview and details** — full-screen preview, keyboard stepping, file info, download, remove, headset change.
@@ -33,7 +36,7 @@ npm install
 npm run dev          # http://localhost:8080 serving the source files
 npm run build        # production bundle into dist/
 npm run preview      # http://localhost:8080 serving dist/
-npm test             # frontend unit tests (dates, filters, metadata, routing, settings, API client)
+npm test             # frontend unit tests (dates, filters, metadata, routing, settings, API client, gallery sync)
 npm run test:backend # backend integration tests
 npm run test:all     # both suites
 ```
@@ -75,8 +78,8 @@ index.html               app shell
 config.js                runtime config (apiBaseUrl)
 src/
   main.js                bootstrap, actions, routing
-  lib/                   pure helpers: dates, filters, metadata parsing, storage, settings, route, meta API
-  components/            shell, overlays, toast, confirm, import dialog, preview
+  lib/                   pure helpers: dates, filters, metadata parsing, storage, settings, route, meta API, gallery sync
+  components/            shell, overlays, toast, confirm, import dialog, sync dialog, preview
   views/                 gallery, timeline, settings, about
   styles/                CSS layers
 scripts/                 build.mjs (esbuild) and serve.mjs (static server)
@@ -87,17 +90,20 @@ meta-integration/        optional Express backend + tests + docs
 ## Privacy
 
 - Imported files stay in the browser (IndexedDB) and are never uploaded by the gallery.
-- No analytics, tracking or external requests at runtime.
+- Gallery sync reads the media links from your own signed-in `meta.com/gallery` tab and downloads files directly from Meta's CDN into this browser. No Meta password is collected, no media is sent to the backend, and no cookies are sent with CDN downloads (the media URLs are pre-signed and time-limited).
+- No analytics, tracking or external requests at runtime; the only network activity is the optional Meta backend status check and the gallery sync downloads you start.
 - The optional backend talks only to the documented Meta endpoints and keeps tokens server-side in the session; tokens are never returned to the frontend or written to logs.
 
 ## Known limitations
 
-- Meta does not document a public API for synced Quest gallery media, so cloud import/sync is not implemented. The backend exposes `gallery.available: false` with the reason and a provider seam (`meta-integration/galleryProvider.js`).
+- Meta does not document a public API for synced Quest gallery media, so server-side gallery sync is not implemented. The backend exposes `gallery.available: false` with the reason and a provider seam (`meta-integration/galleryProvider.js`).
+- Browser gallery sync depends on Meta's web gallery DOM structure and selectors (`div[role=checkbox][aria-label='Gallery media']` and date headers). If Meta changes that markup, the bookmarklet reports that no media links were found and needs updating; it is capped at 400 items per scan.
+- Meta's CDN media links are pre-signed and time-limited. Import soon after scanning; an expired link reports a clear error and requires a fresh scan.
+- If your browser's tracking protection or content blocker blocks `fbcdn.net` (for example LibreWolf with strict protection or uBlock Origin), downloads from the app origin are blocked. Keep the Meta gallery tab open after running the bookmarklet — it fetches and hands the files to the app in-browser. If that tab was closed or the pop-up was blocked, allow `fbcdn.net` for the app site and retry; the app never relays media through the backend.
 - Headset model is not embedded in capture files; labels are user-assigned.
 - Dimensions and video duration depend on browser decoders; when unavailable they are shown as not available.
 - The backend uses Express's in-memory session store by default; use a shared session store for multi-instance deployments (also note Render free tier restarts/sleeps clear in-memory links).
 - Meta's consent screen currently requires the developer organization to complete Organization verification and the app to pass Data Use Checkup for the User ID platform feature. Until that is done on Meta's side, `/auth/meta/start` reaches Meta's consent page but clicking **Connect Account** shows a Data Use Checkup notice instead of completing the link.
-- Gallery media sync remains unavailable because Meta publishes no official API for it.
 
 ## License
 

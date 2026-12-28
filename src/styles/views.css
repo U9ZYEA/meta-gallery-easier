@@ -1258,3 +1258,150 @@
     display: none;
   }
 }
+
+/* ---------- Meta gallery sync ---------- */
+.sync-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(155, 140, 255, 0.32);
+  background: rgba(155, 140, 255, 0.08);
+}
+
+.sync-cta-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-strong);
+}
+
+.sync-cta-head strong {
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.sync-cta p {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #c9d6e6;
+}
+
+.sync-cta .btn {
+  align-self: flex-start;
+}
+
+.sync-dialog {
+  width: min(640px, 100%);
+}
+
+.sync-steps {
+  margin: 12px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.sync-bookmarklet-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin: 12px 0 6px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--line-strong);
+  background: rgba(11, 15, 25, 0.5);
+}
+
+.sync-bookmarklet {
+  cursor: grab;
+  user-select: none;
+}
+
+.sync-paste {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(11, 15, 25, 0.4);
+}
+
+.sync-paste summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sync-paste[open] summary {
+  margin-bottom: 8px;
+}
+
+.sync-paste-input {
+  width: 100%;
+  margin: 8px 0;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+  resize: vertical;
+}
+
+.sync-paste-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sync-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0 7px;
+}
+
+.sync-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sync-list {
+  max-height: 260px;
+}
+
+.sync-item {
+  cursor: pointer;
+}
+
+.sync-item input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.inline-notice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(155, 140, 255, 0.12);
+  color: var(--accent-strong);
+  font-size: 12.5px;
+}
+
+.inline-warning {
+  margin-top: 0;
+  margin-bottom: 10px;
+}

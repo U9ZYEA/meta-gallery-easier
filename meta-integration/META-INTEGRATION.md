@@ -4,6 +4,8 @@ Optional backend for Meta Gallery Easier. It implements Meta's documented Quest 
 
 **Meta does not document a public API for listing or downloading a user's synced Quest screenshots and recordings.** Account linking grants profile details only. The local gallery organizer is unaffected and remains the way media gets into the app. The backend reports `gallery: { available: false, reason, provider: null }` and never fabricates endpoints, scrapes private APIs, or asks for a Meta password.
 
+For synced Quest media the frontend offers a separate, browser-only route: a bookmarklet run on the user's own signed-in `https://www.meta.com/gallery/` tab reads the rendered media links, opens the app in a new tab, and hands the scan over with `postMessage` (the `#/gallery?sync=<token>` hash remains as a fallback). The app then downloads the files **directly from Meta's CDN in the user's browser** into IndexedDB. If tracking protection or a content blocker blocks `fbcdn.net` from the app origin, the Meta gallery tab fetches the file without cookies and transfers the blob to the app window-to-window; no bytes leave the browser. This browser sync is intentionally not part of the backend: the server has no gallery route, receives no media, and its `gallery.available` capability stays `false`.
+
 Official documentation: <https://developers.meta.com/vr/documentation/native/ps-account-linking/>
 
 ## Flow
@@ -86,12 +88,22 @@ Pass a provider with `createApp({ galleryProvider })`. `readGalleryCapabilities(
 
 To add a future provider safely: use only an officially documented endpoint, obtain user consent, keep tokens server-side, paginate, validate media URLs, and add tests before enabling the capability flag.
 
+## Browser gallery sync (separate from the backend)
+
+Implemented in the frontend, not this service:
+
+- `src/lib/gallerySync.js` — payload validation (`v: 1`, `source: "meta-web-gallery"`), fbcdn/oculuscdn/fbsbx host allowlist, stable filename generation, date parsing and the bookmarklet builder. Caps at 400 items per scan and strips query tokens when deriving each item's `sourceKey`.
+- `src/components/syncDialog.js` — setup instructions with a draggable bookmarklet, optional paste-token fallback, per-item selection, headset label and import progress/results. Downloads directly from Meta's CDN with `credentials: "omit"`, falling back to a window-to-window blob hand-off from the Meta gallery tab when the browser blocks the direct fetch.
+- `src/main.js` — accepts the scan over `postMessage` from `meta.com` (validated with `normalizeSyncPayload`), still consumes `#/gallery?sync=<base64url>` at boot and on hash changes as a fallback, strips the token from the URL, dedupes imports against existing items by `sourceKey`, and stores downloaded files through the existing local-only import pipeline.
+
+Trust boundary: the bookmarklet only reads `meta.com/gallery` in the user's session (selectors `div[role=checkbox][aria-label='Gallery media']`, leaf date headers), never reads cookies or passwords, and sends nothing to this backend. The media hand-off answers only `https://www.meta.com` messages from the app origin and only fetches https URLs on the `fbcdn.net` / `oculuscdn.com` / `fbsbx.com` allowlist, with `credentials: "omit"` because Meta's media URLs are pre-signed. Media URLs expire; re-scan when they do. If a browser's tracking protection or content blocker blocks `fbcdn.net` from the app origin, direct downloads fail and the open Meta gallery tab hands the file over in-browser; if that tab is gone or the pop-up was blocked, the frontend asks the user to allow the site — it never proxies media through the server.
+
 ## Local testing
 
 ```bash
 cd meta-integration
 npm install
-npm test        # 23 tests: config, client, gallery provider, full HTTP app flows
+npm test        # 25 tests: config, client, gallery provider, full HTTP app flows
 node server.js  # starts on PORT (default 3000); without Meta env, linking is 503
 ```
 
@@ -110,7 +122,7 @@ Run the frontend too with `MGE_API_BASE_URL=http://localhost:3000 npm run build`
 ## Explicit non-goals
 
 - No Meta password collection.
-- No scraping of Meta websites or private/undocumented APIs.
-- No claim of Quest cloud screenshot/video access.
-- No automatic headset inventory or cloud-media listing.
+- No server-side scraping of Meta websites or private/undocumented APIs. (The browser bookmarklet is user-triggered, runs in the user's own session, and is not a backend route.)
+- No claim of Quest cloud screenshot/video access via the API; `gallery.available` remains `false` until an official API exists.
+- No automatic headset inventory or cloud-media listing from the backend.
 - No fabricated endpoints: token exchange uses `sso_authorize_code`, profile uses `/me`, refresh uses `sso_authorize_refresh_code`, start uses `https://auth.oculus.com/sso/`.

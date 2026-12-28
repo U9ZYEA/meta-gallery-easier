@@ -66,4 +66,4 @@ export const DEFAULT_SETTINGS = Object.freeze({
 });
 
 export const META_GALLERY_NOTE =
-  "Meta does not document a public API for browsing a user's full synced Quest gallery. Account linking only provides a profile alias and org-scoped ID.";
+  "Meta does not document a public API for synced Quest gallery media, so account linking only provides a profile alias and org-scoped ID. Gallery sync works separately in your browser using your signed-in Meta gallery page.";

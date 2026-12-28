@@ -30,10 +30,12 @@ import {
   getApiBaseUrl,
   metaStartUrl
 } from "./lib/metaApi.js";
+import { decodeSyncPayload, normalizeSyncPayload } from "./lib/gallerySync.js";
 import { createStore } from "./lib/store.js";
 import { createShell } from "./components/shell.js";
 import { createPreview } from "./components/preview.js";
 import { openImportDialog } from "./components/importDialog.js";
+import { openSyncDialog } from "./components/syncDialog.js";
 import { showToast } from "./components/toast.js";
 import { createGalleryView } from "./views/gallery.js";
 import { createTimelineView } from "./views/timeline.js";
@@ -47,8 +49,20 @@ if (!root) throw new Error("Missing #app mount point.");
 // Boot state
 // ---------------------------------------------------------------------------
 
-const bootHash = location.hash || "#/gallery";
-const bootRoute = parseHash(bootHash);
+const rawBootHash = location.hash || "#/gallery";
+const bootRoute = parseHash(rawBootHash);
+// Bookmarklet hand-off: decoded before storage loads, then stripped from the URL.
+let bootSync = null;
+if (typeof bootRoute.params.sync === "string") {
+  bootSync = decodeSyncPayload(bootRoute.params.sync);
+  delete bootRoute.params.sync;
+  try {
+    history.replaceState(null, "", `${location.pathname}${location.search}#/gallery`);
+  } catch {
+    // Ignore history restrictions; the dialog still opens from memory.
+  }
+}
+const bootHash = bootSync ? "#/gallery" : rawBootHash;
 const bootRawFilters = paramsToFilters(bootRoute.params);
 const bootNormalized = normalizeFilters([], bootRawFilters);
 // Date filters are re-validated against the real collection once storage loads.
@@ -81,6 +95,7 @@ const store = createStore({
 
 let storage = null;
 let activeImport = null;
+let activeSync = null;
 let lastImportHeadset = UNKNOWN_HEADSET;
 let metaWasLinked = false;
 let metaRequestSeq = 0;
@@ -128,6 +143,20 @@ function applyLocation(hash, { scroll = false } = {}) {
 function handleLocationChange() {
   const hash = location.hash || "#/gallery";
   if (hash === syncedHash) return;
+  const route = parseHash(hash);
+  if (typeof route.params.sync === "string") {
+    // Fallback hand-off: the bookmarklet put the token in the hash after load.
+    const decoded = decodeSyncPayload(route.params.sync);
+    if (decoded.ok) openGallerySync(decoded.payload);
+    else openGallerySync(null, decoded.error);
+    try {
+      history.replaceState(null, "", `${location.pathname}${location.search}#/gallery`);
+    } catch {
+      // Ignore history restrictions; the dialog still opens from memory.
+    }
+    applyLocation("#/gallery", { scroll: false });
+    return;
+  }
   applyLocation(hash, { scroll: true });
 }
 
@@ -173,6 +202,7 @@ function toStoredRecord(item) {
     date: item.date,
     dateSource: item.dateSource,
     importedAt: item.importedAt,
+    sourceKey: item.sourceKey || null,
     headset: normalizeHeadsetId(item.headset)
   };
 }
@@ -212,6 +242,7 @@ function sanitizeStoredRecord(record) {
     date: date.toISOString(),
     dateSource,
     importedAt: importedAt.toISOString(),
+    sourceKey: typeof record.sourceKey === "string" && record.sourceKey ? record.sourceKey : null,
     headset: normalizeHeadsetId(record.headset)
   };
 }
@@ -266,8 +297,9 @@ async function initLibrary() {
   syncUrl();
 }
 
-async function importFiles(fileList, headsetId, onProgress) {
+async function importFiles(fileList, headsetId, onProgress, options = {}) {
   const files = [...(fileList || [])];
+  const sourceKeys = Array.isArray(options?.sourceKeys) ? options.sourceKeys : [];
   const outcome = { imported: 0, duplicate: 0, unsupported: 0, failed: [], importedIds: [] };
   if (!storage) {
     outcome.failed.push({ name: "Local storage", error: "Local storage is still opening. Please try again in a moment." });
@@ -279,6 +311,7 @@ async function importFiles(fileList, headsetId, onProgress) {
 
   for (let index = 0; index < files.length; index += 1) {
     const file = files[index];
+    const sourceKey = typeof sourceKeys[index] === "string" && sourceKeys[index] ? sourceKeys[index] : null;
     onProgress?.({ done: index, total: files.length, current: file.name });
     // Yield so the progress bar paints between files.
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -292,7 +325,8 @@ async function importFiles(fileList, headsetId, onProgress) {
     const size = Number.isFinite(file.size) && file.size >= 0 ? file.size : 0;
     const modified = Number.isFinite(file.lastModified) && file.lastModified > 0 ? file.lastModified : null;
     const duplicate = store.getState().items.some(
-      (item) => item.name === file.name && item.size === size && item.lastModified === modified
+      (item) => (sourceKey && item.sourceKey === sourceKey) ||
+        (item.name === file.name && item.size === size && item.lastModified === modified)
     );
     if (duplicate) {
       outcome.duplicate += 1;
@@ -322,6 +356,7 @@ async function importFiles(fileList, headsetId, onProgress) {
         date: meta.date.toISOString(),
         dateSource: meta.dateSource,
         importedAt: importedAt.toISOString(),
+        sourceKey,
         headset
       };
       await storage.put({ id: record.id, record, blob: file });
@@ -341,6 +376,16 @@ async function importFiles(fileList, headsetId, onProgress) {
 function openImport() {
   if (activeImport && activeImport.el.isConnected) return;
   activeImport = openImportDialog({ actions, initialHeadset: lastImportHeadset });
+}
+
+function openGallerySync(payload = null, decodeError = null) {
+  if (activeSync && activeSync.el.isConnected) return;
+  activeSync = openSyncDialog({
+    actions,
+    initialPayload: payload,
+    decodeError,
+    initialHeadset: lastImportHeadset
+  });
 }
 
 async function updateHeadset(itemId, headsetId) {
@@ -554,6 +599,7 @@ async function disconnectMetaAccount() {
 const actions = {
   getState: () => store.getState(),
   openImport,
+  openGallerySync: () => openGallerySync(),
   importFiles,
   updateHeadset,
   removeItem,
@@ -611,6 +657,39 @@ function render(state) {
 
 store.subscribe(render);
 render(store.getState());
+
+if (bootSync) {
+  if (bootSync.ok) openGallerySync(bootSync.payload);
+  else openGallerySync(null, bootSync.error);
+  bootSync = null;
+}
+
+// Bookmarklet hand-off over postMessage from the Meta gallery tab. The token
+// hash path above stays as a fallback for pop-up blocked / stale-app cases.
+const handledSyncIds = new Set();
+window.addEventListener("message", (event) => {
+  if (event.origin !== "https://www.meta.com") return;
+  const data = event.data;
+  if (!data || data.mge !== "sync-payload" || typeof data.id !== "string") return;
+  try {
+    event.source?.postMessage({ mge: "sync-payload-ack", id: data.id }, "https://www.meta.com");
+  } catch {
+    // The Meta tab may have been closed; the payload is already here.
+  }
+  if (handledSyncIds.has(data.id)) return;
+  if (handledSyncIds.size > 20) handledSyncIds.clear();
+  handledSyncIds.add(data.id);
+  try {
+    const payload = normalizeSyncPayload(data.payload);
+    if (!payload.items.length) {
+      openGallerySync(null, "Gallery data contained no usable media items.");
+      return;
+    }
+    openGallerySync(payload);
+  } catch (error) {
+    openGallerySync(null, error?.message || "Gallery data could not be read.");
+  }
+});
 
 initLibrary().catch((error) => {
   console.error("[Meta Gallery Easier] Library load failed:", error);

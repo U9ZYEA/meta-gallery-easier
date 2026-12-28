@@ -108,7 +108,7 @@ export function createSettingsView({ actions }) {
 
   // ---- Meta card ----------------------------------------------------------
   const metaBody = el("div", { class: "meta-panel" });
-  const meta = createCard("link", "Meta account", "Optional account linking through the self-hosted backend. Not required to organize media.");
+  const meta = createCard("link", "Meta account & gallery sync", "Gallery sync runs in your browser. Official account linking through the optional backend is separate.");
   meta.body.append(metaBody);
 
   // ---- Privacy card -------------------------------------------------------
@@ -204,11 +204,20 @@ export function createSettingsView({ actions }) {
     lastMetaSignature = signature;
     clear(metaBody);
 
+    const syncPanel = el("div", { class: "sync-cta" },
+      el("div", { class: "sync-cta-head" }, icon("gallery", { size: 17 }), el("strong", { text: "Sync from your Meta gallery" })),
+      el("p", { text: "Pull synced Quest photos and videos from your signed-in meta.com/gallery page with a one-click browser bookmarklet. Downloads go straight from Meta's CDN into this browser — no account linking, no backend, nothing uploaded." }),
+      el("button", {
+        class: "btn btn-small btn-primary", type: "button",
+        on: { click: () => actions.openGallerySync() }
+      }, icon("gallery", { size: 14 }), "Sync from Meta gallery")
+    );
+
     const limitation = el("div", { class: "info-box" },
       icon("info", { size: 17 }),
       el("div", {},
-        el("strong", { text: "Account linking does not unlock cloud gallery media." }),
-        el("p", { text: "Meta does not document a public API for listing or downloading a user's synced Quest screenshots and recordings. Linking only returns your profile alias and org-scoped ID. Local import stays the way to add media, and imported files are never sent to the backend." }),
+        el("strong", { text: "Account linking only shares your profile." }),
+        el("p", { text: "Meta's official SSO link returns your profile alias and org-scoped ID only; it does not unlock synced Quest media, and Meta still requires organization verification and Data Use Checkup for it. Gallery sync above works separately through your browser session and never touches the backend." }),
         el("a", { class: "text-link", href: DOC_URL, target: "_blank", rel: "noreferrer" }, "Read the integration notes", icon("external", { size: 13 }))
       )
     );
@@ -222,6 +231,7 @@ export function createSettingsView({ actions }) {
       metaBody.append(
         el("div", { class: "meta-head" }, statusBadge("Not configured"), statusBadge("Local-only", "muted")),
         el("p", { class: "settings-text", text: "No Meta backend URL is configured, so the app is running in local-only mode. To enable optional account linking, deploy meta-integration/ and set apiBaseUrl in config.js (or build with MGE_API_BASE_URL)." }),
+        syncPanel,
         backendRow,
         limitation
       );
@@ -232,6 +242,7 @@ export function createSettingsView({ actions }) {
       metaBody.append(
         el("div", { class: "meta-head" }, statusBadge("Checking backend…", "muted")),
         el("p", { class: "settings-text", text: "Contacting the Meta integration backend." }),
+        syncPanel,
         backendRow,
         limitation
       );
@@ -246,6 +257,7 @@ export function createSettingsView({ actions }) {
           el("button", { class: "btn btn-small", type: "button", on: { click: () => actions.refreshMeta() } },
             icon("refresh", { size: 14 }), "Retry")
         ),
+        syncPanel,
         backendRow,
         limitation
       );
@@ -260,6 +272,7 @@ export function createSettingsView({ actions }) {
           el("button", { class: "btn btn-small", type: "button", on: { click: () => actions.refreshMeta() } },
             icon("refresh", { size: 14 }), "Refresh status")
         ),
+        syncPanel,
         backendRow,
         limitation
       );
@@ -291,6 +304,7 @@ export function createSettingsView({ actions }) {
           el("button", { class: "btn btn-small", type: "button", on: { click: () => actions.refreshMeta() } },
             icon("refresh", { size: 14 }), "Refresh status")
         ),
+        syncPanel,
         backendRow,
         limitation
       );
@@ -306,6 +320,7 @@ export function createSettingsView({ actions }) {
         el("button", { class: "btn btn-small", type: "button", on: { click: () => actions.refreshMeta() } },
           icon("refresh", { size: 14 }), "Refresh status")
       ),
+      syncPanel,
       backendRow,
       limitation
     );

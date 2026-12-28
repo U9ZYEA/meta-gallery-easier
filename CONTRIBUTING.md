@@ -5,7 +5,8 @@ Thanks for helping improve Meta Gallery Easier.
 ## Ground rules
 
 - Keep selected media local unless a future feature clearly explains the transmission and obtains consent.
-- Do not add undocumented Meta endpoints, credential collection, scraping, or claims that Quest cloud sync works. Any gallery integration must use an officially documented API and stay behind `meta-integration/galleryProvider.js`.
+- Do not add undocumented Meta endpoints, credential collection, server-side scraping, or claims that Quest cloud sync works through Meta's API. Server-side gallery integration must use an officially documented API and stay behind `meta-integration/galleryProvider.js` (keep `available: false` until one exists). The browser-only Meta gallery sync (a bookmarklet the user runs on their own signed-in `meta.com/gallery` tab) must stay user-triggered, local-only, and must never send media or tokens to the backend.
+- Treat gallery sync input as untrusted: keep the CDN host allowlist, URL length caps, item caps and payload validation in `src/lib/gallerySync.js`, and fetch media with `credentials: "omit"`.
 - Never put real secrets, tokens, account IDs or personal media in code, tests, fixtures, issues or screenshots.
 - Keep the local gallery usable without the backend. Meta failures must never block importing or browsing.
 - Headset labels are user-assigned unless reliable metadata exists; do not label guessed values as detected.

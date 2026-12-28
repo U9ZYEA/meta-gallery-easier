@@ -225,7 +225,9 @@ export function createGalleryView({ actions }) {
           el("p", { text: "Import Quest screenshots and recordings from this device to start organizing them by date, headset and type. Files never leave your browser." }),
           el("div", { class: "empty-actions" },
             el("button", { class: "btn btn-primary", type: "button", on: { click: () => actions.openImport() } },
-              icon("plus", { size: 17 }), "Add media")
+              icon("plus", { size: 17 }), "Add media"),
+            actions.openGallerySync ? el("button", { class: "btn", type: "button", on: { click: () => actions.openGallerySync() } },
+              icon("gallery", { size: 17 }), "Sync from Meta gallery") : null
           )
         );
       } else {
