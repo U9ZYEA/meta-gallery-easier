@@ -4,6 +4,13 @@ A local-first, mobile-friendly gallery organizer for Meta Quest screenshots and 
 
 **Meta cloud sync is not available.** Meta does not document a public API for a user's synced Quest gallery, so this app never claims to fetch it. An optional account-linking backend implements Meta's documented SSO flow (profile link only), reports honestly that gallery access is unavailable, and leaves a provider seam for a future official API. See [`meta-integration/META-INTEGRATION.md`](meta-integration/META-INTEGRATION.md).
 
+## Live instances
+
+- **Frontend (GitHub Pages):** <https://u9zyea.github.io/meta-gallery-easier/>
+- **Backend (Render):** <https://meta-gallery-easier-api.onrender.com> — `/health`, `/api/meta/status`
+
+The Render free tier sleeps after idle, so the first request or link attempt can take a few seconds. Account-linking consent is gated by Meta: the organization must complete verification and the app must pass Data Use Checkup for the User ID platform feature before Meta's consent screen allows the link to complete.
+
 ## Features
 
 - **Gallery** — photo and video grid/list views, filename search, dynamic year / month / day filters built from the media you actually have, headset filter with **All headsets**, media type filter, and newest / oldest / name sorting.
@@ -88,8 +95,9 @@ meta-integration/        optional Express backend + tests + docs
 - Meta does not document a public API for synced Quest gallery media, so cloud import/sync is not implemented. The backend exposes `gallery.available: false` with the reason and a provider seam (`meta-integration/galleryProvider.js`).
 - Headset model is not embedded in capture files; labels are user-assigned.
 - Dimensions and video duration depend on browser decoders; when unavailable they are shown as not available.
-- The backend uses Express's in-memory session store by default; use a shared session store for multi-instance deployments.
-- This repository does not claim to be deployed anywhere; deployment is left to the operator.
+- The backend uses Express's in-memory session store by default; use a shared session store for multi-instance deployments (also note Render free tier restarts/sleeps clear in-memory links).
+- Meta's consent screen currently requires the developer organization to complete Organization verification and the app to pass Data Use Checkup for the User ID platform feature. Until that is done on Meta's side, `/auth/meta/start` reaches Meta's consent page but clicking **Connect Account** shows a Data Use Checkup notice instead of completing the link.
+- Gallery media sync remains unavailable because Meta publishes no official API for it.
 
 ## License
 
