@@ -37,7 +37,7 @@ npm run test:all     # both suites
 MGE_API_BASE_URL=https://your-meta-backend.example npm run build
 ```
 
-Leave `MGE_API_BASE_URL` unset (or empty) for a strictly local-only build with the Meta section showing unconfigured. `dist/` is a static bundle — any static host (GitHub Pages, Netlify, Cloudflare Pages, nginx) can serve it.
+Leave `MGE_API_BASE_URL` unset (or empty) for a strictly local-only build with the Meta section showing unconfigured. `dist/` is a static bundle — any static host (GitHub Pages, Netlify, Cloudflare Pages, nginx) can serve it. A GitHub Actions workflow (`.github/workflows/deploy-pages.yml`) builds and deploys `dist/` to GitHub Pages on every push to `main`; set the repository variable `MGE_API_BASE_URL` to your backend origin if you want optional Meta linking enabled in that build.
 
 ## Optional Meta account-linking backend
 
