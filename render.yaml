@@ -19,5 +19,11 @@ services:
         sync: false
       - key: META_SSO_REDIRECT_URI
         sync: false
+      - key: META_FRONTEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: SESSION_COOKIE_SAMESITE
+        sync: false
       - key: SESSION_SECRET
         generateValue: true
