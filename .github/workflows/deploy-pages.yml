@@ -32,8 +32,6 @@ jobs:
           # meta-integration backend origin to enable optional account linking.
           MGE_API_BASE_URL: ${{ vars.MGE_API_BASE_URL }}
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
